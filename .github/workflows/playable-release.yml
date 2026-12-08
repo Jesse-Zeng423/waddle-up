@@ -1,0 +1,72 @@
+name: Playable release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to verify
+        default: v0.2.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  first-crossing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download and check the game file
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          npm install --no-package-lock --no-save --no-audit --no-fund playwright@1.58.2
+          npm run build
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/Waddle-Up-3D-Game.html" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/Waddle-Up-3D-Game.html"
+          cmp dist/Waddle-Up-3D-Game.html "$RUNNER_TEMP/Waddle-Up-3D-Game.html"
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Open the downloaded game offline and complete Clover Bend
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { join } from 'node:path';
+          import { pathToFileURL } from 'node:url';
+          import { chromium } from 'playwright';
+
+          const browser = await chromium.launch({
+            args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+          });
+          try {
+            const context = await browser.newContext({ offline: true, reducedMotion: 'reduce' });
+            const page = await context.newPage();
+            const errors = [];
+            page.on('pageerror', (error) => errors.push(error.message));
+            const file = join(process.env.RUNNER_TEMP, 'Waddle-Up-3D-Game.html');
+            await page.goto(pathToFileURL(file).href);
+            await page.locator('#play:enabled').click();
+            await page.getByRole('button', { name: 'Skip story', exact: true }).click();
+            await page.getByRole('button', { name: 'Let’s fly!', exact: true }).click();
+            await page.locator('[data-animal="chick"]').click();
+            await page.locator('[data-seat="R1"]').click();
+            await page.locator('[data-animal="hare"]').click();
+            await page.locator('[data-seat="R2"]').click();
+            await page.locator('#takeoff:not(.needs-balance):enabled').click();
+            await page.getByRole('button', { name: /Fly to Willow Ford/ }).waitFor();
+            assert.match(await page.locator('#flights').textContent(), /1 flight · Best route/);
+            assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('waddle-up-crossings'))[0]), 1);
+            assert.deepEqual(errors, []);
+          } finally {
+            await browser.close();
+          }
+          JS
