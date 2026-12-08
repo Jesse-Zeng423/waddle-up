@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#bad9d9">
+  <meta name="google" content="notranslate">
+  <title>Waddle Up!</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="game" class="game">
+    <canvas id="world" aria-hidden="true"></canvas>
+    <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+    <section id="title-screen" class="title-screen" aria-labelledby="game-title">
+      <div class="title-inner">
+        <h1 id="game-title">Waddle<br>Up<span>!</span></h1>
+        <p>Help Pip bring every friend to the spring picnic.</p>
+        <button id="play" class="action" type="button" disabled>Play <span aria-hidden="true">▸</span></button>
+        <div class="title-extras">
+          <button id="title-friends" class="quiet" type="button" disabled>Crew Book</button>
+          <button id="title-crossings" class="quiet" type="button" disabled>Crossings map</button>
+        </div>
+        <p id="loading" class="loading" role="status">Getting the balloon ready…</p>
+      </div>
+    </section>
+
+    <section id="storybook" class="storybook" aria-labelledby="story-title" hidden>
+      <div class="story-panel">
+        <div class="story-copy" aria-live="polite">
+          <h2 id="story-title"></h2>
+          <p id="story-text"></p>
+        </div>
+        <div class="story-controls">
+          <button class="quiet" id="story-skip" type="button">Skip story</button>
+          <button class="action" id="story-next" type="button">Next</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="hud" class="hud" aria-label="Game controls" hidden>
+      <header class="hud-top">
+        <div class="route">
+          <div class="stop">
+            <span id="progress" class="hud-pilot"></span>
+            <span id="location" class="location" aria-live="polite"></span>
+            <span id="flights" class="flight-count" aria-live="polite"></span>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button id="sound" class="icon-button sound" type="button" aria-label="Mute sound" aria-pressed="false" title="Mute sound">♪</button>
+          <button id="pause" class="icon-button" type="button" aria-label="Pause game" title="Pause game">Ⅱ</button>
+        </div>
+      </header>
+      <div id="markers" class="seat-markers" aria-label="Basket seats"></div>
+      <div id="passengers" class="passengers" aria-label="Waiting passengers"></div>
+      <div id="scale" class="load-scale" aria-label="Balloon balance">
+        <span id="weight-preview" class="weight-preview" aria-hidden="true" hidden>Preview</span>
+        <span class="axis left">Left</span><div class="stone-track" id="left-stones" aria-hidden="true"></div>
+        <span class="axis right">Right</span><div class="stone-track" id="right-stones" aria-hidden="true"></div>
+        <div id="row-balance" class="row-balance" hidden>
+          <span class="axis front">Front</span><div class="stone-track" id="front-stones" aria-hidden="true"></div>
+          <span class="axis back">Back</span><div class="stone-track" id="back-stones" aria-hidden="true"></div>
+        </div>
+        <div id="rider-limit" class="rider-limit" hidden></div>
+      </div>
+      <div id="speech" class="speech-bubble" hidden>
+        <span class="speech-tail" aria-hidden="true"></span>
+        <div class="speech-card">
+          <button id="repeat" type="button" class="speech-speaker" title="Play Pip's call" aria-label="Play Pip's call"><span id="speaker-name">Pip</span> <span aria-hidden="true">♪</span></button>
+          <p id="prompt" class="prompt" aria-live="polite"></p>
+        </div>
+      </div>
+      <footer class="flight-controls">
+        <button id="crossing-reward" class="crossing-reward" type="button" hidden></button>
+        <div id="route-actions" class="route-actions" hidden>
+          <button id="hint" class="quiet seat-action" type="button" hidden>Hint</button>
+          <button id="undo" class="quiet seat-action" type="button" hidden>Undo ↶</button>
+          <button id="leave-basket" class="quiet seat-action" type="button" hidden>Back to shore</button>
+          <button id="retry-route" class="quiet" type="button" hidden>Retry this crossing</button>
+          <button id="takeoff" class="action takeoff" type="button" hidden>Take off ↑</button>
+        </div>
+      </footer>
+      <div id="drag-ghost" class="drag-ghost" aria-hidden="true" hidden><img alt=""><strong></strong></div>
+    </section>
+
+    <section id="pause-screen" class="pause-screen" aria-labelledby="pause-title" hidden>
+      <div class="pause-dialog">
+        <h2 id="pause-title">Flight paused</h2>
+        <button id="resume" class="action" type="button">Resume <span aria-hidden="true">▸</span></button>
+        <button id="restart" class="quiet" type="button">Restart level</button>
+        <button id="pause-friends" class="quiet" type="button">Crew Book</button>
+        <button id="pause-crossings" class="quiet" type="button">Crossings map</button>
+        <button id="graphics" class="quiet" type="button" aria-pressed="false">Light graphics</button>
+        <button id="return-title" class="quiet" type="button">Title screen</button>
+      </div>
+    </section>
+    <section id="crossings-screen" class="expedition-screen" aria-labelledby="crossings-title" hidden>
+      <header class="map-heading">
+        <button id="close-crossings" class="quiet" type="button">‹ Back</button>
+        <h2 id="crossings-title">Crossings</h2>
+        <div class="map-experience">
+          <strong class="map-rank"></strong>
+          <span class="map-xp"></span>
+          <progress class="map-meter" max="9" value="0" aria-label="Crossings completed"></progress>
+        </div>
+      </header>
+      <div class="map-view" tabindex="0" aria-label="Scroll to explore the crossings map">
+        <div class="map-board">
+          <canvas width="1500" height="600" aria-hidden="true"></canvas>
+          <div class="map-chapters" aria-hidden="true"></div>
+          <div class="map-points" aria-label="Crossing stops"></div>
+        </div>
+      </div>
+      <section class="map-detail" aria-label="Selected crossing">
+        <div>
+          <h3 class="map-stop-title"></h3>
+          <p class="map-clue"></p>
+          <p class="map-note"></p>
+        </div>
+        <div class="map-preview" hidden></div>
+        <div>
+          <button class="action map-fly" type="button">Fly here</button>
+          <p id="crossing-status" class="crossing-status" role="status"></p>
+        </div>
+      </section>
+      <section class="map-hangar" aria-labelledby="hangar-title">
+        <h3 id="hangar-title">Balloon Hangar</h3>
+        <div class="map-skins"></div>
+      </section>
+    </section>
+    <dialog id="field-guide" class="field-guide" aria-labelledby="guide-title" aria-describedby="guide-count">
+      <header class="guide-header">
+        <h2 id="guide-title"></h2>
+        <p id="guide-count" class="guide-count"></p>
+      </header>
+      <div class="guide-cards"></div>
+      <footer class="guide-footer">
+        <button class="action guide-done" type="button" autofocus></button>
+      </footer>
+    </dialog>
+  </main>
+  <script type="module" src="game.mjs"></script>
+</body>
+</html>
