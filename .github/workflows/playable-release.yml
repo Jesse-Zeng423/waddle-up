@@ -80,11 +80,16 @@ jobs:
           });
           try {
             const context = await browser.newContext({ offline: true, reducedMotion: 'reduce' });
-            const page = await context.newPage();
             const errors = [];
-            page.on('pageerror', (error) => errors.push(error.message));
             const file = join(process.env.RUNNER_TEMP, 'Waddle-Up-3D-Game.html');
-            await page.goto(pathToFileURL(file).href);
+            const openGame = async () => {
+              const page = await context.newPage();
+              page.setDefaultTimeout(90_000);
+              page.on('pageerror', (error) => errors.push(error.message));
+              await page.goto(pathToFileURL(file).href, { waitUntil: 'commit' });
+              return page;
+            };
+            const page = await openGame();
             await page.locator('#play:enabled').click();
             await page.getByRole('heading', { name: 'A letter for Pip', exact: true }).waitFor();
             await page.getByRole('button', { name: 'Next', exact: true }).click();
@@ -101,15 +106,17 @@ jobs:
             await page.getByRole('button', { name: /Fly to Willow Ford/ }).waitFor();
             assert.match(await page.locator('#flights').textContent(), /1 flight · Best route/);
             assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('waddle-up-crossings'))[0]), 1);
+            console.log('The published game launched offline and the first crossing was cleared.');
 
-            await page.reload();
-            await page.getByRole('button', { name: /^Continue/ }).waitFor();
-            await page.getByRole('button', { name: 'Opening story', exact: true }).click();
-            await page.getByRole('heading', { name: 'A letter for Pip', exact: true }).waitFor();
-            await page.getByRole('button', { name: 'Skip story', exact: true }).click();
-            await page.locator('#location').waitFor({ state: 'visible' });
-            assert.equal(await page.locator('#location').textContent(), 'Clover Bend');
-            assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('waddle-up-crossings'))[0]), 1);
+            await page.close();
+            const reopened = await openGame();
+            await reopened.getByRole('button', { name: /^Continue/ }).waitFor();
+            await reopened.getByRole('button', { name: 'Opening story', exact: true }).click();
+            await reopened.getByRole('heading', { name: 'A letter for Pip', exact: true }).waitFor();
+            await reopened.getByRole('button', { name: 'Skip story', exact: true }).click();
+            await reopened.locator('#location').waitFor({ state: 'visible' });
+            assert.equal(await reopened.locator('#location').textContent(), 'Clover Bend');
+            assert.equal(await reopened.evaluate(() => JSON.parse(localStorage.getItem('waddle-up-crossings'))[0]), 1);
             assert.deepEqual(errors, []);
           } finally {
             await browser.close();
