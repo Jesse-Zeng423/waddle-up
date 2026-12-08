@@ -27,13 +27,16 @@ jobs:
           node-version: '22'
       - name: Download and check the game file
         env:
+          GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
           npm install --no-package-lock --no-save --no-audit --no-fund playwright@1.58.2
           npm run build
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/Waddle-Up-3D-Game.html" \
             "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/Waddle-Up-3D-Game.html"
-          cmp dist/Waddle-Up-3D-Game.html "$RUNNER_TEMP/Waddle-Up-3D-Game.html"
+          digest=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.assets[] | select(.name == "Waddle-Up-3D-Game.html") | .digest')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/Waddle-Up-3D-Game.html" | sha256sum --check --strict
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Open the downloaded game offline and complete Clover Bend
