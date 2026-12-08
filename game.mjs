@@ -62,7 +62,7 @@ const preferredSkin = readBalloonSkin();
 let equipped = skins.find((skin) => skin.id === preferredSkin && skinAvailable(results, skin)) ?? skins[0];
 let earned = false;
 const map = createJourneyMap(routeMenu, results, goals, equipBalloon, (index) => {
-  if (screen === "map" && stopAvailable(results, index)) start(index);
+  if (screen === "map" && stopAvailable(results, index)) start(index, index === 0 && !results.some(Boolean));
 });
 
 const flightCount = (n) => `${n} ${n === 1 ? "flight" : "flights"}`;
@@ -830,6 +830,7 @@ play.addEventListener("click", () => {
   const index = Math.max(0, firstUncleared(results));
   start(index, !results.some(Boolean));
 });
+byId("title-story").addEventListener("click", () => start(0, true));
 rewardButton.addEventListener("click", showCrossings);
 byId("story-next").addEventListener("click", () => {
   if (screen === "ending") {
@@ -898,6 +899,7 @@ try {
   setScreen("title");
   byId("loading").hidden = true;
   play.disabled = false;
+  byId("title-story").disabled = false;
   byId("title-friends").disabled = false;
   byId("title-crossings").disabled = false;
 } catch (error) {

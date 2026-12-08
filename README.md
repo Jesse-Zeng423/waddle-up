@@ -6,13 +6,13 @@ Follow three episodes from Clover Bend to Lantern Meadow. The first crossings te
 
 Open **Crew Book** from the title or pause menu to revisit a traveler's card. Meeting a new friend reveals a portrait and a short introduction. Other cards stay locked until their friends join the crew. Discoveries are saved when local browser storage is available.
 
-The story begins with Pip's invitation to the spring picnic. Advance through the opening or choose **Skip story** to start at the balloon. At the last crossing, the crew gathers while the picnic blanket unrolls.
+The story begins with Pip's invitation to the spring picnic. Advance through the opening or choose **Skip story** to start at the balloon. **Continue** goes straight to your next crossing. To replay the introduction and the first crossing from the title screen, choose **Opening story**. Your saved results stay in the map. At the last crossing, the crew gathers while the picnic blanket unrolls.
 
 Pip invites the player to fly as the crew's co-pilot. Each passenger has their own boarding lines, and the crew responds when the player swaps seats, rethinks a move or helps friends across. A short chime marks a load that is ready to fly.
 
 ## Play
 
-[Download Waddle-Up-3D-Game.html](https://github.com/Jesse-Zeng423/waddle-up/releases/download/v0.2.0/Waddle-Up-3D-Game.html) and open it in a recent desktop browser with WebGL 2. The file contains the game and its assets. You can play offline after downloading it.
+[Download Waddle-Up-3D-Game.html](https://github.com/Jesse-Zeng423/waddle-up/releases/latest/download/Waddle-Up-3D-Game.html) and open it in a recent desktop browser with WebGL 2. The file contains the game and its assets. You can play offline after downloading it.
 
 1. Select **Play**, then read or skip Pip’s opening story.
 2. At Clover Bend, Seal Pup starts on the left. Drag Chick and Snow Rabbit onto the two right seats, or choose each friend and then a seat.
