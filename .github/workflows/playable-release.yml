@@ -16,7 +16,15 @@ permissions:
 
 jobs:
   first-crossing:
-    runs-on: ubuntu-24.04
+    name: First crossing (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15, ubuntu-24.04]
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -32,13 +40,33 @@ jobs:
         run: |
           npm install --no-package-lock --no-save --no-audit --no-fund playwright@1.58.2
           npm run build
-          curl --fail --location --retry 3 --output "$RUNNER_TEMP/Waddle-Up-3D-Game.html" \
-            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/Waddle-Up-3D-Game.html"
-          digest=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.assets[] | select(.name == "Waddle-Up-3D-Game.html") | .digest')
-          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/Waddle-Up-3D-Game.html" | sha256sum --check --strict
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { createHash } from 'node:crypto';
+          import { writeFile } from 'node:fs/promises';
+          import { join } from 'node:path';
+
+          const fileName = 'Waddle-Up-3D-Game.html';
+          const { GITHUB_API_URL, GITHUB_REPOSITORY, GH_TOKEN, RELEASE_TAG, RUNNER_TEMP } = process.env;
+          const release = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/releases/tags/${encodeURIComponent(RELEASE_TAG)}`, {
+            headers: { Authorization: `Bearer ${GH_TOKEN}` },
+          });
+          assert.ok(release.ok, `Release lookup returned ${release.status}`);
+          const asset = (await release.json()).assets.find(({ name }) => name === fileName);
+          assert.match(asset?.digest ?? '', /^sha256:[0-9a-f]{64}$/);
+          const download = await fetch(asset.browser_download_url);
+          assert.ok(download.ok, `Public download returned ${download.status}`);
+          const bytes = Buffer.from(await download.arrayBuffer());
+          assert.equal(`sha256:${createHash('sha256').update(bytes).digest('hex')}`, asset.digest);
+          await writeFile(join(RUNNER_TEMP, fileName), bytes);
+          JS
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
       - name: Open the downloaded game offline and complete Clover Bend
         run: |
           node --input-type=module <<'JS'
