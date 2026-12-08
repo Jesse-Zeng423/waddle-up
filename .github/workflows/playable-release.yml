@@ -7,7 +7,7 @@ on:
     inputs:
       tag:
         description: Release tag to verify
-        default: v0.2.0
+        default: v0.2.1
         required: true
         type: string
 
@@ -58,7 +58,12 @@ jobs:
             const file = join(process.env.RUNNER_TEMP, 'Waddle-Up-3D-Game.html');
             await page.goto(pathToFileURL(file).href);
             await page.locator('#play:enabled').click();
-            await page.getByRole('button', { name: 'Skip story', exact: true }).click();
+            await page.getByRole('heading', { name: 'A letter for Pip', exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Next', exact: true }).click();
+            await page.getByRole('heading', { name: 'The path under water', exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Next', exact: true }).click();
+            await page.getByRole('heading', { name: 'All aboard?', exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Help Pip', exact: true }).click();
             await page.getByRole('button', { name: 'Let’s fly!', exact: true }).click();
             await page.locator('[data-animal="chick"]').click();
             await page.locator('[data-seat="R1"]').click();
@@ -67,6 +72,15 @@ jobs:
             await page.locator('#takeoff:not(.needs-balance):enabled').click();
             await page.getByRole('button', { name: /Fly to Willow Ford/ }).waitFor();
             assert.match(await page.locator('#flights').textContent(), /1 flight · Best route/);
+            assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('waddle-up-crossings'))[0]), 1);
+
+            await page.reload();
+            await page.getByRole('button', { name: /^Continue/ }).waitFor();
+            await page.getByRole('button', { name: 'Opening story', exact: true }).click();
+            await page.getByRole('heading', { name: 'A letter for Pip', exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Skip story', exact: true }).click();
+            await page.locator('#location').waitFor({ state: 'visible' });
+            assert.equal(await page.locator('#location').textContent(), 'Clover Bend');
             assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('waddle-up-crossings'))[0]), 1);
             assert.deepEqual(errors, []);
           } finally {
